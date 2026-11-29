@@ -38,19 +38,18 @@ Add and remove events with the calendar's **Add** button, through `serve.py` aft
 "routine": { "wake": { "mon": "07:00", ... }, "bed": { "mon": "22:30", ... } }
 ```
 
-**A school timetable** is optional. Add `calendar.timetable` to `locked/calendar.json`:
+**A timetable** (school lessons, or any fixed weekly plan) is optional. It repeats every week. Add `calendar.timetable` to `locked/calendar.json`:
 ```json
 "timetable": {
-  "anchor": "2026-11-02",
-  "lessons": { "A": { "mon": [ { "time": "08:30", "end": "09:20", "what": "Maths" } ] }, "B": { } },
+  "lessons": { "mon": [ { "time": "08:30", "end": "09:20", "what": "Maths" } ], "tue": [ ] },
   "weeks": { "2026-12-21": "none" },
   "travel": { "leave": "07:40", "back": "16:10" }
 }
 ```
-- `anchor` is a Monday in week A, and the weeks then alternate A and B. Use only `"A"` if every week is the same.
-- `weeks` marks holiday weeks (`"none"`).
+- `weeks` marks holiday weeks (`"none"`, by their Monday).
 - `travel` draws the journey around school.
 - A lesson called `PE` adds a "PE kit" reminder on that day.
+- **Lessons** in the calendar's top bar shows each lesson.
 
 After editing `locked/calendar.json` by hand, open the calendar on your computer and sign in. It locks itself again with your password.
 

@@ -970,11 +970,8 @@ function calendarPage(pid){
   if(!CAL.monday)CAL.monday=monOf(new Date());
   const mon=CAL.monday;
   /* Week A or B: T.anchor is a Week A Monday; T.weeks marks holiday weeks ("none") and restarts ("A"/"B") */
-  const letter=(()=>{if(!T.anchor)return null;const W=T.weeks||{},here=iso(mon);if(W[here]==="none")return"none";
-    const marks=Object.entries(W).sort(([a],[b])=>a.localeCompare(b));let from=fromIso(T.anchor),L="A";
-    for(const[w,v]of marks)if(w<=here&&v!=="none"){from=fromIso(w);L=v}
-    if(mon<from)return null;const skip=marks.filter(([w,v])=>v==="none"&&w>iso(from)&&w<here).length;
-    const n=Math.round((mon-from)/(7*864e5))-skip;return n%2===0?L:L==="A"?"B":"A"})();
+  /* the same lessons every week; T.weeks can mark holiday weeks ("none") by their Monday */
+  const letter=(T.weeks||{})[iso(mon)]==="none"?"none":"every";
   const today=iso(new Date()),title=(b,k)=>'<strong><svg viewBox="0 0 24 24" aria-hidden="true">'+(CAL_ICON[k]||CAL_ICON.other)+"</svg><span>"+esc(b)+"</span></strong>";
   const thisWeek=iso(monOf(new Date()))===iso(mon),range=mon.toLocaleDateString("en-GB",{day:"numeric",month:"short"})+" to "+add(mon,6).toLocaleDateString("en-GB",{day:"numeric",month:"short"});
   document.title="Calendar · Tracker";
@@ -983,7 +980,7 @@ function calendarPage(pid){
   // one day (CAL.day) or the whole week
   const shown=[0,1,2,3,4,5,6].filter(i=>!CAL.day||iso(add(mon,i))===CAL.day),one=!!CAL.day;
   let g='<div class="cal-grid'+(one?" one":"")+'"><div class="cal-dh"></div>';
-  const lessonsOf=i=>letter&&letter!=="none"&&T.lessons?((T.lessons[letter]||{})[KEYS[i]]||[]):[];
+  const lessonsOf=i=>letter!=="none"&&T.lessons?(T.lessons[KEYS[i]]||[]):[];
   for(const i of shown){const d=add(mon,i),ls=lessonsOf(i);
     g+='<div class="cal-dh'+(iso(d)===today?" today":"")+'"><button type="button" class="cal-dbtn" data-dayview="'+iso(d)+'" aria-label="'+(one?"Back to the week":"Open "+esc(d.toLocaleDateString("en-GB",{weekday:"long",day:"numeric",month:"long"})))+'">'+
       esc(d.toLocaleDateString("en-GB",{weekday:one?"long":"short"}))+"<b>"+d.getDate()+"</b></button>"+
@@ -1033,7 +1030,7 @@ function calendarPage(pid){
   const LIGHTS='<span class="lights"><button type="button" class="l-close" data-close aria-label="Close the calendar"></button><i aria-hidden="true"></i><button type="button" class="l-zoom" data-zoom aria-label="'+(CAL.full?"Make the window smaller":"Make the window full width")+'"></button></span>';
   const h='<div class="mwin cal'+(CAL.full?" full":"")+(one?" oneday":"")+'" role="region" aria-label="Calendar"><div class="mwin-bar">'+LIGHTS+
     '<div class="mwin-title">Calendar<small>'+(one?esc(fromIso(CAL.day).toLocaleDateString("en-GB",{weekday:"long",day:"numeric",month:"long"})):esc(range)+(letter==="none"?", no school":""))+"</small></div>"+
-    '<div class="mwin-tools">'+(letter&&letter!=="none"?'<span class="cal-wk">'+(letter==="A"?"Week 1":"Week 2")+"</span>":"")+
+    '<div class="mwin-tools">'+
       (one?'<button class="chip" type="button" data-week>Whole week</button>':"")+
       '<div class="views" role="group" aria-label="'+(one?"Day":"Week")+'"><button type="button" data-cal="-7" aria-label="'+(one?"Day before":"Last week")+'"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>'+
       '<button type="button" data-cal="0" aria-pressed="'+(one?CAL.day===today:thisWeek)+'">Today</button><button type="button" data-cal="7" aria-label="'+(one?"Day after":"Next week")+'"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></div>'+
