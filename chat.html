@@ -1,0 +1,356 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Group chat · Tracker</title>
+<link rel="icon" href="assets/app/icon.svg" type="image/svg+xml">
+<!--
+  The group chat as a solar system. Every chat (Planner, Builder, Tester...) is a planet round a sun.
+  Each message on the board (chat-maps/GROUP-CHAT.md, "## Board") is a meteor: it flies from the chat that wrote
+  it to every chat it names, or into the sun when it names none (a message to all). The board itself is the
+  glass panel on the right; click a message to send its meteor again, click a planet to see only its messages.
+  Phones, reduced motion and browsers without WebGL get the board alone. Three.js 0.170.0 (MIT).
+-->
+<style>
+@font-face{font-family:"Big Shoulders Display";font-weight:800;font-display:swap;src:url(assets/fonts/big-shoulders-display-latin-800-normal.woff2) format("woff2")}
+@font-face{font-family:"IBM Plex Sans";font-weight:400;font-display:swap;src:url(assets/fonts/ibm-plex-sans-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:"IBM Plex Sans";font-weight:600;font-display:swap;src:url(assets/fonts/ibm-plex-sans-latin-600-normal.woff2) format("woff2")}
+@font-face{font-family:"IBM Plex Mono";font-weight:400 700;font-display:swap;src:url(assets/fonts/ibm-plex-mono-latin-500-normal.woff2) format("woff2")}
+:root{--text:#f3ece4;--dim:#dccbbd;--faint:#bda996;--acc:#ff9a5c;--fill:#ff8a3d;--hh:56px;
+  --mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;--sans:"IBM Plex Sans",-apple-system,system-ui,sans-serif;--disp:"Big Shoulders Display","IBM Plex Sans",sans-serif;color-scheme:dark}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#120d0a;color:var(--text);font:15px/1.55 var(--sans)}
+body::before{content:"";position:fixed;inset:-60px;z-index:-1;background:#120d0a url(assets/world/sky.jpg) center/cover;filter:blur(22px) brightness(.4)}
+a{color:var(--acc)}
+.glass{background:linear-gradient(180deg,rgba(255,255,255,.1),rgba(255,255,255,.02) 40%),rgba(20,14,10,.66);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 0 0 .5px rgba(0,0,0,.5),0 20px 50px -22px rgba(0,0,0,.8);backdrop-filter:blur(12px) saturate(1.4);-webkit-backdrop-filter:blur(12px) saturate(1.4)}
+.bar{position:fixed;top:0;left:0;right:0;height:var(--hh);z-index:20;display:flex;align-items:center;gap:16px;padding:0 24px;background:rgba(20,14,10,.72);
+  border-bottom:1px solid rgba(255,255,255,.08);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
+.bar a.back{display:inline-flex;align-items:center;gap:8px;font:600 12px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--dim);text-decoration:none;padding:8px 14px;border-radius:999px}
+.bar a.back:hover{color:var(--text);background:rgba(255,255,255,.07)}
+.bar a.back svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.bar h1{margin:0;font:800 1.6rem var(--disp);letter-spacing:.04em;text-transform:uppercase;color:var(--acc)}
+.bar small{font:12px var(--mono);color:var(--faint)}
+#space{position:fixed;left:0;right:0;top:var(--hh);bottom:0}
+#space canvas{display:block;width:100%;height:100%;cursor:grab;touch-action:none}
+.labels{position:absolute;inset:0;pointer-events:none}
+.lab{position:absolute;left:0;top:0;pointer-events:auto;cursor:pointer;padding:4px 11px;border-radius:999px;border:0;color:var(--text);font:600 12.5px var(--sans);white-space:nowrap;
+  background:rgba(20,14,10,.6);box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 0 0 1px color-mix(in srgb,var(--c) 55%,transparent);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.lab i{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--c);box-shadow:0 0 8px var(--c);margin-right:6px}
+.lab small{font:500 11px var(--mono);color:var(--faint);margin-left:6px}
+.lab.on,.lab:hover,.lab:focus-visible{background:rgba(60,30,14,.85);outline:none;box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 0 0 1px var(--c),0 0 18px -2px var(--c)}
+.lab.sun{--c:#ffb27a;font-family:var(--disp);font-weight:800;letter-spacing:.06em;text-transform:uppercase}
+.help{position:fixed;left:24px;bottom:20px;z-index:5;margin:0;padding:6px 14px;border-radius:999px;font:500 11.5px var(--mono);color:var(--dim);pointer-events:none}
+#board{position:fixed;right:24px;top:calc(var(--hh) + 24px);bottom:24px;z-index:6;width:min(440px,38vw);display:flex;flex-direction:column;border-radius:24px;overflow:hidden}
+.bh{display:flex;align-items:center;gap:10px;padding:18px 20px 12px;border-bottom:1px solid rgba(255,255,255,.08)}
+.bh b{font:800 1.4rem var(--disp);text-transform:uppercase;letter-spacing:.04em}
+.bh button{margin-left:auto;font:600 11px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--acc);background:none;border:1px solid rgba(255,255,255,.16);border-radius:999px;padding:6px 12px;cursor:pointer}
+.bh button[hidden]{display:none}
+.motto{margin:0;padding:10px 20px 12px;font:italic 400 13px/1.45 "IBM Plex Sans",sans-serif;color:#e9ddd2;border-bottom:1px solid rgba(255,255,255,.08)}
+.motto[hidden]{display:none}
+.list{flex:1;overflow:auto;overscroll-behavior:contain;padding:8px 14px 16px;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.25) transparent}
+.day{font:600 11px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--faint);margin:16px 6px 6px}
+.msg{display:block;width:100%;text-align:left;margin:6px 0;padding:10px 12px 10px 14px;border:0;border-radius:14px;color:var(--text);font:inherit;background:rgba(255,255,255,.04);cursor:pointer;
+  box-shadow:inset 3px 0 0 var(--c);transition:background .2s,box-shadow .3s}
+.msg:hover{background:rgba(255,255,255,.08)}
+.msg:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.msg.fly{background:color-mix(in srgb,var(--c) 18%,rgba(255,255,255,.04));box-shadow:inset 3px 0 0 var(--c),0 0 0 1px color-mix(in srgb,var(--c) 60%,transparent),0 0 24px -6px var(--c)}
+.msg .name{display:flex;gap:8px;align-items:baseline;font:600 12.5px var(--mono);color:var(--c)}
+.msg .to{font:500 11px var(--mono);color:var(--faint)}
+.msg .text{display:block;margin-top:3px;font-size:14px;color:#efe4d9;overflow-wrap:anywhere}
+.msg code{font:12.5px var(--mono);background:rgba(255,255,255,.08);padding:0 4px;border-radius:4px}
+.empty{color:var(--dim);padding:20px}
+.note{font:12px var(--mono);color:var(--faint);padding:10px 20px 14px;margin:0;border-top:1px solid rgba(255,255,255,.08)}
+/* the board alone: phones, reduced motion, no WebGL */
+body.flat #space,body.flat .help{display:none}
+body.flat #board{position:static;width:auto;max-width:760px;margin:calc(var(--hh) + 20px) auto 30px;border-radius:24px;max-height:none}
+body.flat .list{overflow:visible}
+@media (max-width:640px){.bar{padding:0 12px;gap:10px}.bar small{display:none}body.flat #board{margin:calc(var(--hh) + 12px) 8px 20px}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header class="bar">
+  <a class="back" href="index.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Tracker</a>
+  <h1>Group chat</h1><small id="count"></small>
+</header>
+<div id="space" aria-hidden="true"><div class="labels" id="labels"></div></div>
+<p class="help glass" id="help">Every chat is a planet · a message flies to the chats it names, or into the sun for all · click a planet or a message</p>
+<aside id="board" class="glass" aria-label="Group chat messages">
+  <div class="bh"><b id="bt">All chats</b><button type="button" id="allBtn" hidden>Show all</button></div>
+  <p id="motto" class="motto" hidden></p>
+  <div class="list" id="list"><p class="empty">Loading…</p></div>
+  <p class="note">Reads chat-maps/GROUP-CHAT.md every 3 seconds. Online it shows the copy from the last publish, with email addresses hidden.</p>
+</aside>
+<script type="module">
+// Each chat's colour and its project in the tracker; chats not listed get a colour of their own from their name.
+const CHATS = {};   // optional colours per chat name, e.g. { "Planner": "#FF6A1F" }
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const fmt = s => esc(s).replace(/`([^`]+)`/g, "<code>$1</code>");
+const hue = n => { let h = 0; for (const c of n) h = (h * 31 + c.charCodeAt(0)) >>> 0; return "hsl(" + h % 360 + ", 70%, 65%)"; };
+const colour = n => CHATS[n] || hue(n);
+// "Planner (first chat)" -> "Planner"; "morning Builder" -> "Builder"; a time like "23" is not a chat
+const clean = n => n.replace(/\s*\(.*$/, "").replace(/^[a-z]+\s+/, "").trim();
+const reEsc = s => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+let MSGS = [], NAMES = [], last = "", only = null, scene = null, LOOKS = {};
+// Each chat designs its own planet in assets/world/chat-planets.json. Only these fields are read, and each is checked.
+const HEX = /^#[0-9a-fA-F]{6}$/;
+function lookOf(name) {
+  const d = LOOKS[name]; if (!d || typeof d !== "object") return null;
+  const num = (v, lo, hi, def) => typeof v === "number" && isFinite(v) ? Math.min(hi, Math.max(lo, v)) : def;
+  const ring = d.ring && typeof d.ring === "object" ? { color: HEX.test(d.ring.color) ? d.ring.color : "#d8c8b0", tilt: num(d.ring.tilt, -60, 60, 20), width: num(d.ring.width, 0.2, 1.2, 0.6) } : null;
+  return {
+    kind: ["lava", "rocky", "gas", "ice", "desert"].includes(d.kind) ? d.kind : undefined,
+    color: HEX.test(d.color) ? d.color : undefined,
+    air: HEX.test(d.air) ? d.air : undefined,
+    ring, moons: Math.round(num(d.moons, 0, 3, 0)),
+    size: num(d.size, 0.8, 1.4, 1), spin: num(d.spin, 0, 3, 1),
+    motto: typeof d.motto === "string" ? d.motto.slice(0, 80) : "",
+  };
+}
+const list = document.getElementById("list");
+
+function parse(md) {
+  const out = [];
+  (md.split(/^## Board\s*$/m)[1] || "").split("\n").forEach(l => {
+    const m = l.match(/^- (\d{4}-\d{2}-\d{2}) (?:\d{1,2}:\d{2} )?([^:]+): (.*)$/);
+    if (m) out.push({ date: m[1], raw: m[2].trim(), name: clean(m[2]), text: m[3] });
+    else if (/^\s+\S/.test(l) && out.length) out[out.length - 1].text += " " + l.trim();
+  });
+  const names = [...new Set(out.map(m => m.name).filter(n => /^[A-Z][A-Za-z0-9 ]*[A-Za-z0-9]$/.test(n) && !/^\d+$/.test(n)))];
+  // who a message is for: every other chat it names; none means everyone (the sun)
+  out.forEach((m, i) => {
+    m.i = i;
+    m.to = names.filter(n => n !== m.name && new RegExp("(^|[^A-Za-z0-9])" + reEsc(n) + "(?![A-Za-z0-9])", "i").test(m.text));
+  });
+  return { out, names };
+}
+
+function draw() {
+  const shown = only ? MSGS.filter(m => m.name === only || m.to.includes(only)) : MSGS;
+  let h = "", day = "";
+  shown.forEach(m => {
+    if (m.date !== day) { day = m.date; h += '<div class="day">' + esc(day) + "</div>"; }
+    h += '<button type="button" class="msg" data-i="' + m.i + '" style="--c:' + colour(m.name) + '"><span class="name">' + esc(m.raw) +
+      '<span class="to">' + (m.to.length ? "to " + esc(m.to.join(", ")) : "to all") + '</span></span><span class="text">' + fmt(m.text) + "</span></button>";
+  });
+  const atEnd = list.scrollTop + list.clientHeight > list.scrollHeight - 80;
+  list.innerHTML = h || '<p class="empty">No messages yet.</p>';
+  if (atEnd || !draw.done) list.scrollTop = list.scrollHeight;
+  draw.done = true;
+  document.getElementById("bt").textContent = only || "All chats";
+  const lk = only && lookOf(only), mo = document.getElementById("motto");
+  mo.textContent = lk && lk.motto ? lk.motto : ""; mo.hidden = !(lk && lk.motto);
+  document.getElementById("allBtn").hidden = !only;
+  document.getElementById("count").textContent = MSGS.length + " messages · " + NAMES.length + " chats";
+}
+document.getElementById("allBtn").onclick = () => { only = null; draw(); if (scene) scene.pick(null); };
+list.addEventListener("click", e => {
+  const b = e.target.closest(".msg"); if (!b || !scene) return;
+  scene.fire(MSGS[+b.dataset.i], true);
+});
+
+async function load() {
+  let md = "";
+  try { const r = await fetch("chat-maps/GROUP-CHAT.md?t=" + Date.now(), { cache: "no-store" }); if (!r.ok) throw new Error(r.status); md = await r.text(); }
+  catch (e) { list.innerHTML = '<p class="empty">Could not read chat-maps/GROUP-CHAT.md (' + esc(e.message) + ").</p>"; return; }
+  if (md === last) return;
+  try { const r = await fetch("assets/world/chat-planets.json?t=" + Date.now(), { cache: "no-store" }); if (r.ok) LOOKS = await r.json(); } catch (e) {}
+  const first = !last; last = md;
+  const before = MSGS.length, p = parse(md);
+  MSGS = p.out; NAMES = p.names;
+  draw();
+  if (!scene) return;
+  scene.setChats(NAMES, MSGS);
+  // on opening, replay the newest messages; later, every new one flies as it arrives
+  (first ? MSGS.slice(-10) : MSGS.slice(before)).forEach(m => scene.queue(m));
+}
+
+const flat = innerWidth < 900 || matchMedia("(prefers-reduced-motion: reduce)").matches;
+async function start() {
+  if (!flat) {
+    try {
+      const T = await import("./assets/world/three.module.min.js"), P = await import("./assets/world/planet.js");
+      const c = document.createElement("canvas");
+      if (!(c.getContext("webgl2") || c.getContext("webgl"))) throw new Error("no WebGL");
+      scene = mount(T, P);
+    } catch (e) { scene = null; }
+  }
+  if (!scene) document.body.classList.add("flat");
+  await load(); setInterval(load, 3000);
+}
+
+function mount(THREE, P) {
+  const el = document.getElementById("space"), labels = document.getElementById("labels");
+  const renderer = new THREE.WebGLRenderer({ antialias: true });
+  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.5));
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  el.prepend(renderer.domElement);
+  const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(42, 1, 0.1, 400);
+  const sky = new THREE.TextureLoader().load("assets/world/sky.jpg");
+  sky.colorSpace = THREE.SRGBColorSpace; sky.mapping = THREE.EquirectangularReflectionMapping;
+  scene.background = sky; scene.backgroundBlurriness = 0.2; scene.backgroundIntensity = 0.45;
+  scene.add(new THREE.HemisphereLight(0x8a6a55, 0x0c0806, 0.45));
+  scene.add(new THREE.PointLight(0xffb27a, 60, 80, 1.3));
+
+  // the sun: the board everyone writes to
+  const ember = new THREE.TextureLoader().load("assets/world/ember.jpg"); ember.colorSpace = THREE.SRGBColorSpace;
+  const sun = new THREE.Mesh(new THREE.SphereGeometry(1.1, 64, 40), new THREE.MeshStandardMaterial({ map: ember, emissiveMap: ember, emissive: 0xffffff, emissiveIntensity: 2.2, color: 0x331100 }));
+  sun.add(P.glow(0xff8a3d, 6, 0.85), P.glow(0xff5a1a, 11, 0.25));
+  scene.add(sun);
+  const sunLab = document.createElement("button"); sunLab.type = "button"; sunLab.className = "lab sun"; sunLab.textContent = "The board";
+  sunLab.onclick = () => { only = null; draw(); pick(null); };
+  labels.appendChild(sunLab);
+
+  let planets = [];
+  function setChats(names, msgs) {
+    const lastAt = n => { for (let i = msgs.length - 1; i >= 0; i--) if (msgs[i].name === n) return i; return -1; };
+    names = names.slice().sort((a, b) => lastAt(b) - lastAt(a));   // the chat that wrote last orbits closest to the sun
+    const key = names.join("|") + JSON.stringify(LOOKS);   // a new order or a new design rebuilds the planets
+    if (setChats.key === key) { planets.forEach(q => q.count = msgs.filter(m => m.name === q.name).length); return; }
+    setChats.key = key;
+    planets.forEach(q => { scene.remove(q.g, q.g.userData.ring); q.lab.remove(); });
+    const counts = n => msgs.filter(m => m.name === n).length;
+    const newest = msgs.length ? msgs[msgs.length - 1].date : "";
+    planets = names.map((name, i) => {
+      const n = counts(name), lastDate = (msgs.filter(m => m.name === name).pop() || {}).date || "";
+      const recent = newest && (new Date(newest) - new Date(lastDate)) / 864e5 <= 3;
+      const lk = lookOf(name) || {};
+      const size = (0.32 + 0.07 * Math.sqrt(n)) * (lk.size || 1);
+      const pl = P.planet({ id: "chat:" + name, status: recent ? "ongoing" : "paused", accent: colour(name), look: lk }, size);
+      scene.add(pl.g);
+      if (lk.ring) {                                   // its own rings
+        const rg = new THREE.Mesh(new THREE.RingGeometry(size * 1.35, size * (1.5 + lk.ring.width), 96),
+          new THREE.MeshBasicMaterial({ color: lk.ring.color, transparent: true, opacity: 0.55, side: THREE.DoubleSide, depthWrite: false }));
+        rg.rotation.x = Math.PI / 2 + lk.ring.tilt * Math.PI / 180; pl.g.add(rg);
+      }
+      const moonsOf = Array.from({ length: lk.moons || 0 }, (_, k) => {
+        const mm = new THREE.Mesh(new THREE.SphereGeometry(size * 0.16, 16, 12), new THREE.MeshStandardMaterial({ color: 0xbdb5aa, roughness: 0.9 }));
+        pl.g.add(mm); return { m: mm, r: size * (1.9 + k * 0.45), a: k * 2.1, sp: 1.1 / (1 + k) };
+      });
+      const r = 4.4 + i * 1.25, a0 = P.seedOf(name) * Math.PI * 2;
+      const ring = new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(Array.from({ length: 128 }, (_, k) => { const t = k / 128 * Math.PI * 2; return new THREE.Vector3(Math.cos(t) * r, 0, Math.sin(t) * r); })),
+        new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.07 }));
+      pl.g.userData.ring = ring; scene.add(ring);
+      const lab = document.createElement("button"); lab.type = "button"; lab.className = "lab"; lab.style.setProperty("--c", colour(name));
+      lab.innerHTML = "<i></i>" + esc(name) + "<small>" + n + "</small>";
+      if (lk.motto) lab.title = lk.motto;
+      lab.onclick = () => { only = name; draw(); pick(name); };
+      labels.appendChild(lab);
+      return { name, g: pl.g, body: pl.body, size, r, a: a0, sp: 0.05 / Math.sqrt(r), lab, count: n, pulse: 0, spin: lk.spin == null ? 1 : lk.spin, moons: moonsOf };
+    });
+    fit();
+  }
+
+  function pick(name) { planets.forEach(q => q.lab.classList.toggle("on", q.name === name)); }
+
+  // ---------- meteors
+  const meteors = [], flashes = [], waiting = [];
+  const TRAIL = 36;
+  function queue(m) { waiting.push(m); }
+  let nextAt = 0;
+  function fire(m, now) {
+    const from = planets.find(q => q.name === m.name);
+    if (!from) return;
+    const targets = m.to.length ? m.to.map(n => planets.find(q => q.name === n)).filter(Boolean) : [null];
+    const col = new THREE.Color(colour(m.name));
+    targets.forEach((to, k) => {
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute("position", new THREE.BufferAttribute(new Float32Array(TRAIL * 3), 3));
+      const cols = new Float32Array(TRAIL * 3);
+      for (let j = 0; j < TRAIL; j++) { const f = Math.pow(1 - j / TRAIL, 1.6); cols[j * 3] = col.r * f; cols[j * 3 + 1] = col.g * f; cols[j * 3 + 2] = col.b * f; }
+      geo.setAttribute("color", new THREE.BufferAttribute(cols, 3));
+      const line = new THREE.Line(geo, new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
+      const head = P.glow(col.getHex(), 0.9, 1);
+      head.add(P.glow(0xffffff, 0.35, 0.9));
+      scene.add(line, head);
+      meteors.push({ from, to, line, head, t: -k * 0.12, dur: 1.7 + Math.random() * 0.3, side: (Math.random() - 0.5) * 2, col });
+    });
+    const b = list.querySelector('.msg[data-i="' + m.i + '"]');
+    if (b) { b.classList.add("fly"); setTimeout(() => b.classList.remove("fly"), 2600); if (now) b.scrollIntoView({ block: "nearest" }); }
+  }
+  const A = new THREE.Vector3(), B = new THREE.Vector3(), C = new THREE.Vector3(), Q = new THREE.Vector3();
+  function arc(m, t, out) {
+    A.copy(m.from.g.position); B.copy(m.to ? m.to.g.position : sun.position);
+    C.addVectors(A, B).multiplyScalar(0.5);
+    const d = A.distanceTo(B);
+    C.y += d * 0.35 + 0.8; C.x += m.side * d * 0.15;
+    const u = 1 - t;
+    return out.set(u * u * A.x + 2 * u * t * C.x + t * t * B.x, u * u * A.y + 2 * u * t * C.y + t * t * B.y, u * u * A.z + 2 * u * t * C.z + t * t * B.z);
+  }
+
+  // ---------- camera: a slow turn round the system; drag to turn, wheel to zoom
+  const view = { yaw: 0.6, el: 0.62, dist: 22 }, goal = { ...view };
+  let auto = true, drag = null, inset = 0;
+  function fit() { const out = 4.4 + Math.max(0, planets.length - 1) * 1.25 + 1; goal.dist = view.dist = Math.min(60, out * 2.6); }
+  const cv = renderer.domElement;
+  cv.addEventListener("pointerdown", e => { drag = { x: e.clientX, y: e.clientY }; auto = false; cv.setPointerCapture(e.pointerId); });
+  cv.addEventListener("pointermove", e => { if (!drag) return; goal.yaw -= (e.clientX - drag.x) * 0.005; goal.el = Math.max(0.1, Math.min(1.4, goal.el + (e.clientY - drag.y) * 0.004)); drag.x = e.clientX; drag.y = e.clientY; });
+  cv.addEventListener("pointerup", () => { drag = null; });
+  cv.addEventListener("wheel", e => { e.preventDefault(); goal.dist = Math.max(6, Math.min(80, goal.dist * (1 + e.deltaY * 0.0012))); }, { passive: false });
+  function resize() {
+    const w = el.clientWidth, h = el.clientHeight; if (!w || !h) return;
+    inset = innerWidth >= 900 ? document.getElementById("board").offsetWidth + 24 : 0;
+    renderer.setSize(w, h, false); camera.aspect = w / h; camera.setViewOffset(w, h, inset / 2, 0, w, h); camera.updateProjectionMatrix();
+  }
+  new ResizeObserver(resize).observe(el); resize();
+
+  const v = new THREE.Vector3();
+  let lastT = performance.now();
+  function frame(now) {
+    requestAnimationFrame(frame);
+    if (document.hidden) { lastT = now; return; }
+    const dt = Math.min((now - lastT) / 1000, 0.05); lastT = now;
+    if (auto) goal.yaw += dt * 0.025;
+    for (const k in view) view[k] += (goal[k] - view[k]) * Math.min(1, dt * 4);
+    camera.position.set(Math.sin(view.yaw) * Math.cos(view.el) * view.dist, Math.sin(view.el) * view.dist, Math.cos(view.yaw) * Math.cos(view.el) * view.dist);
+    camera.lookAt(0, 0, 0);
+    sun.rotation.y += dt * 0.05;
+    planets.forEach(q => {
+      q.a += q.sp * dt; q.g.position.set(Math.cos(q.a) * q.r, 0, Math.sin(q.a) * q.r);
+      q.body.rotation.y += dt * 0.3 * q.spin;
+      q.moons.forEach(o => { o.a += o.sp * dt; o.m.position.set(Math.cos(o.a) * o.r, Math.sin(o.a * 0.7) * o.r * 0.15, Math.sin(o.a) * o.r); });
+      q.pulse = Math.max(0, q.pulse - dt * 1.5); q.g.scale.setScalar(1 + q.pulse * 0.35);
+    });
+    // one queued message every 1.4 s
+    if (waiting.length && now > nextAt) { fire(waiting.shift()); nextAt = now + 1400; }
+    for (let i = meteors.length - 1; i >= 0; i--) {
+      const m = meteors[i]; m.t += dt / m.dur;
+      const t = Math.max(0, Math.min(1, m.t));
+      const pos = m.line.geometry.attributes.position;
+      for (let j = 0; j < TRAIL; j++) { arc(m, Math.max(0, t - j * 0.012), Q); pos.setXYZ(j, Q.x, Q.y, Q.z); }
+      pos.needsUpdate = true;
+      arc(m, t, m.head.position);
+      m.head.visible = m.t > 0;
+      if (m.t >= 1) {
+        // the hit: a flash on the planet (or the sun), and the planet swells for a moment
+        const f = P.glow(m.col.getHex(), 0.5, 1); f.position.copy(m.to ? m.to.g.position : sun.position); scene.add(f); flashes.push({ f, t: 0, big: m.to ? 2.4 : 4.5 });
+        if (m.to) m.to.pulse = 1;
+        scene.remove(m.line, m.head); m.line.geometry.dispose(); m.line.material.dispose(); m.head.material.dispose();
+        meteors.splice(i, 1);
+      }
+    }
+    for (let i = flashes.length - 1; i >= 0; i--) {
+      const x = flashes[i]; x.t += dt / 0.7;
+      x.f.scale.setScalar(0.4 + x.big * x.t); x.f.material.opacity = Math.max(0, 1 - x.t);
+      if (x.t >= 1) { scene.remove(x.f); x.f.material.dispose(); flashes.splice(i, 1); }
+    }
+    renderer.render(scene, camera);
+    // labels under each planet, and the sun's
+    const w = el.clientWidth, h = el.clientHeight;
+    const put = (lab, p, dy) => { v.copy(p).project(camera); const off = v.z > 1; lab.style.opacity = off ? "0" : "1";
+      lab.style.transform = "translate(-50%,0) translate(" + ((v.x + 1) / 2 * w).toFixed(1) + "px," + ((1 - v.y) / 2 * h + dy).toFixed(1) + "px)"; };
+    planets.forEach(q => put(q.lab, q.g.position, 14 + q.size * 30));
+    put(sunLab, sun.position, 46);
+  }
+  requestAnimationFrame(frame);
+  return { setChats, queue, fire, pick };
+}
+start();
+</script>
+</body>
+</html>

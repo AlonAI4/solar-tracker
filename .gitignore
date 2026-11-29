@@ -1,0 +1,7 @@
+__pycache__/
+.DS_Store
+_site/
+.wrangler/
+locked/*.json
+private-words.txt
+locked/maps/

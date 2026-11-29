@@ -1,0 +1,30 @@
+{
+  "projects": [
+    {
+      "id": "my-first-project",
+      "status": "ongoing",
+      "file": "my-first-project.json",
+      "accent": "#FF6A1F"
+    },
+    {
+      "id": "a-paused-project",
+      "status": "paused",
+      "file": "a-paused-project.json",
+      "accent": "#62C0F5"
+    },
+    {
+      "id": "a-finished-project",
+      "status": "done",
+      "file": "a-finished-project.json",
+      "accent": "#5FD08A"
+    },
+    {
+      "id": "calendar",
+      "status": "ongoing",
+      "file": "calendar.json",
+      "accent": "#FF6A1F",
+      "locked": true,
+      "setup": true
+    }
+  ]
+}

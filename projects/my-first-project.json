@@ -1,0 +1,54 @@
+{
+  "meta": {
+    "title": "My first project",
+    "subtitle": "Rename me: what you are building, in one line.",
+    "started": "2026-12-01",
+    "updated": "2026-12-01",
+    "version": "0.1",
+    "goal": "What this project is for, in one sentence.",
+    "next": {
+      "what": "Add the first step: python3 add_step.py my-first-project step.json",
+      "why": "An empty planet has no rocks yet.",
+      "needsMe": "",
+      "blocked": "Nothing."
+    },
+    "counters": [
+      {
+        "value": "0",
+        "label": "phases done"
+      },
+      {
+        "value": "0",
+        "label": "steps recorded"
+      },
+      {
+        "value": "0",
+        "label": "bugs documented"
+      }
+    ],
+    "links": {}
+  },
+  "phases": [
+    {
+      "id": "0",
+      "name": "Getting started",
+      "status": "now",
+      "blurb": "The first steps.",
+      "steps": []
+    },
+    {
+      "id": "1",
+      "name": "Build it",
+      "status": "planned",
+      "blurb": "The main work.",
+      "steps": []
+    },
+    {
+      "id": "2",
+      "name": "Share it",
+      "status": "planned",
+      "blurb": "Put it online.",
+      "steps": []
+    }
+  ]
+}

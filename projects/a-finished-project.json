@@ -1,0 +1,40 @@
+{
+  "meta": {
+    "title": "A finished project",
+    "subtitle": "A project you have finished.",
+    "started": "2026-12-01",
+    "updated": "2026-12-01",
+    "version": "0.1",
+    "goal": "What it did.",
+    "next": {
+      "what": "Add the first step: python3 add_step.py a-finished-project step.json",
+      "why": "An empty planet has no rocks yet.",
+      "needsMe": "",
+      "blocked": "Nothing."
+    },
+    "counters": [
+      {
+        "value": "0",
+        "label": "phases done"
+      },
+      {
+        "value": "0",
+        "label": "steps recorded"
+      },
+      {
+        "value": "0",
+        "label": "bugs documented"
+      }
+    ],
+    "links": {}
+  },
+  "phases": [
+    {
+      "id": "0",
+      "name": "All of it",
+      "status": "planned",
+      "blurb": "Everything, done.",
+      "steps": []
+    }
+  ]
+}
