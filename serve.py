@@ -219,11 +219,27 @@ class Handler(SimpleHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(raw)
 
+    def open_file(self):
+        """Only what the public site has too. Judged by the real file the address ends up at, so spelling it another
+        way (%6c, capitals, ..) opens nothing; and only for this Mac's own address."""
+        if self.headers.get("Host") not in (f"localhost:{PORT}", f"127.0.0.1:{PORT}"):
+            return False
+        root, p = HERE.resolve(), Path(self.translate_path(self.path)).resolve()
+        if p == root:
+            return True
+        if root not in p.parents or not p.is_file():
+            return False
+        parts = p.relative_to(root).parts
+        return parts[0] in ("projects", "graphs", "maps", "assets") or "/".join(parts) in ("index.html", "chat.html", "robots.txt", "chat-maps/GROUP-CHAT.md")
+
+    def do_HEAD(self):
+        return super().do_HEAD() if self.open_file() else self.send_json(404, {"error": "not here"})
+
     def do_GET(self):
         if self.path == "/api/ping":
             return self.send_json(200, {"ok": True})
-        if self.path.split("?")[0].startswith(("/locked", "/.git")) or self.path.endswith(".py"):
-            return self.send_json(404, {"error": "not here"})  # same files as the public site, nothing private
+        if not self.open_file():
+            return self.send_json(404, {"error": "not here"})
         return super().do_GET()
 
     def do_POST(self):
